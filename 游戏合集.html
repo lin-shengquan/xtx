@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 游戏合集 - 太空主题 🎮</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: white;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 {
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px rgba(102, 126, 234, 0.5);
+            background: linear-gradient(90deg, #667eea, #764ba2, #f093fb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        h2 { margin: 20px 0; color: #667eea; }
+        .nav {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        .nav-btn {
+            padding: 12px 24px;
+            font-size: 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .nav-btn:hover { background: rgba(255, 255, 255, 0.2); transform: translateY(-2px); }
+        .nav-btn.active { background: linear-gradient(135deg, #667eea, #764ba2); border-color: transparent; }
+        .game-section {
+            display: none;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .game-section.active { display: block; }
+        .game-info {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 15px 0;
+            font-size: 20px;
+        }
+        .game-info span { background: rgba(255,255,255,0.1); padding: 8px 16px; border-radius: 20px; }
+        .game-info span span:first-child { color: #667eea; font-weight: bold; }
+        .game-info span:last-child { color: #f093fb; font-weight: bold; }
+        canvas {
+            display: block;
+            margin: 20px auto;
+            border-radius: 10px;
+            background: #0a0a1a;
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            box-shadow: 0 0 30px rgba(102, 126, 234, 0.2);
+        }
+        .controls { text-align: center; margin-top: 20px; }
+        .btn {
+            padding: 12px 28px;
+            font-size: 16px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            color: white;
+            border-radius: 25px;
+            cursor: pointer;
+            margin: 5px;
+            transition: all 0.3s;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4); }
+        .btn:active { transform: translateY(0); }
+        .hint { text-align: center; color: rgba(255,255,255,0.6); margin-top: 10px; font-size: 14px; }
+        .back-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            border-radius: 20px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .back-btn:hover { background: rgba(255,255,255,0.2); }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            box-shadow: 0 0 50px rgba(102, 126, 234, 0.3);
+        }
+        .modal h3 { font-size: 2em; margin-bottom: 15px; color: #667eea; }
+        .modal p { font-size: 1.2em; margin-bottom: 20px; }
+        .modal .score-value { color: #f093fb; font-weight: bold; font-size: 1.5em; }
+        /* 2048 游戏样式 */
+        .board-container {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        .board {
+            position: relative;
+            width: 320px;
+            height: 320px;
+            background: rgba(15, 52, 96, 0.8);
+            border-radius: 10px;
+            padding: 10px;
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            box-shadow: 0 0 30px rgba(102, 126, 234, 0.2);
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            position: absolute;
+            top: 10px; left: 10px; right: 10px; bottom: 10px;
+        }
+        .cell {
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 5px;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+        }
+        .tile {
+            position: absolute;
+            width: 65px;
+            height: 65px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            transition: all 0.1s ease-in-out;
+            text-shadow: 0 0 10px currentColor;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .tile-2 { background: linear-gradient(135deg, #1e3a5f, #2d5a87); color: #87CEEB; }
+        .tile-4 { background: linear-gradient(135deg, #1a4a6e, #2a6a8e); color: #5F9EA0; }
+        .tile-8 { background: linear-gradient(135deg, #2d1f5f, #4a2f87); color: #DDA0DD; }
+        .tile-16 { background: linear-gradient(135deg, #3d1f5f, #5a2f87); color: #DA70D6; }
+        .tile-32 { background: linear-gradient(135deg, #1f4a5f, #2f6a87); color: #40E0D0; }
+        .tile-64 { background: linear-gradient(135deg, #5f1f1f, #872f2f); color: #FF6B6B; }
+        .tile-128 { background: linear-gradient(135deg, #5f4f1f, #877f2f); color: #FFD700; font-size: 22px; }
+        .tile-256 { background: linear-gradient(135deg, #1f5f3f, #2f875f); color: #00FF7F; font-size: 22px; }
+        .tile-512 { background: linear-gradient(135deg, #1f3f5f, #2f5f87); color: #00BFFF; font-size: 22px; }
+        .tile-1024 { background: linear-gradient(135deg, #4a1f5f, #6f2f87); color: #FF00FF; font-size: 18px; }
+        .tile-2048 {
+            background: linear-gradient(135deg, #5f4a1f, #876f2f);
+            color: #FFD700;
+            font-size: 18px;
+            animation: glow 1s ease-in-out infinite alternate;
+        }
+        @keyframes glow {
+            from { box-shadow: 0 0 20px rgba(255, 215, 0, 0.5); }
+            to { box-shadow: 0 0 40px rgba(255, 215, 0, 0.8); }
+        }
+        @media (max-width: 600px) {
+            .game-info { flex-direction: column; gap: 10px; }
+            .board { width: 280px; height: 280px; }
+            .tile { width: 55px; height: 55px; font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="back-btn">← 返回主页</a>
+    
+    <div class="container">
+        <h1>🎮 太空游戏合集 🎮</h1>
+        
+        <div class="nav">
+            <button class="nav-btn active" onclick="showGame('shooter')">🚀 太空射击</button>
+            <button class="nav-btn" onclick="showGame('2048')">🔢 2048</button>
+            <button class="nav-btn" onclick="showGame('snake')">🐍 贪吃蛇</button>
+        </div>
+
+        <!-- 太空射击游戏 -->
+        <div class="game-section active" id="shooter-section">
+            <h2 style="text-align: center;">🚀 太空射击 - 流浪地球版</h2>
+            <div class="game-info">
+                <span>得分: <span id="shooterScore">0</span></span>
+                <span>生命: <span id="shooterLives">❤️❤️❤️</span></span>
+                <span>等级: <span id="shooterLevel">1</span></span>
+            </div>
+            <canvas id="shooterCanvas" width="500" height="350"></canvas>
+            <div class="controls">
+                <button class="btn" onclick="startShooter()">开始游戏</button>
+                <button class="btn" onclick="toggleShooterPause()">暂停</button>
+            </div>
+            <p class="hint">← → 方向键移动 | 空格键发射子弹</p>
+        </div>
+
+        <!-- 2048 游戏 -->
+        <div class="game-section" id="2048-section">
+            <h2 style="text-align: center;">🔢 2048 数字合成 - 深空主题</h2>
+            <div class="game-info">
+                <span>得分: <span id="score2048">0</span></span>
+                <span>最高分: <span id="bestScore">0</span></span>
+            </div>
+            <div class="board-container">
+                <div class="board" id="board">
+                    <div class="grid" id="grid"></div>
+                    <div id="tiles"></div>
+                </div>
+            </div>
+            <div class="controls">
+                <button class="btn" onclick="start2048()">新游戏</button>
+            </div>
+            <p class="hint">↑ ↓ ← → 方向键或 WASD 键控制</p>
+        </div>
+
+        <!-- 贪吃蛇游戏 -->
+        <div class="game-section" id="snake-section">
+            <h2 style="text-align: center;">🐍 贪吃蛇 - 宇宙版</h2>
+            <div class="game-info">
+                <span>得分: <span id="snakeScore">0</span></span>
+                <span>最高分: <span id="snakeBest">0</span></span>
+                <span>速度: <span id="snakeSpeed">1.0</span></span>
+            </div>
+            <canvas id="snakeCanvas" width="400" height="400"></canvas>
+            <div class="controls">
+                <button class="btn" onclick="startSnake()">开始游戏</button>
+                <button class="btn" onclick="toggleSnakePause()">暂停</button>
+            </div>
+            <p class="hint">方向键控制移动 | 空格键暂停</p>
+        </div>
+    </div>
+
+    <!-- 游戏结束弹窗 -->
+    <div class="modal-overlay" id="gameOverModal">
+        <div class="modal">
+            <h3>🎮 游戏结束 🎮</h3>
+            <p>最终得分: <span class="score-value" id="finalScore">0</span></p>
+            <button class="btn" onclick="closeModal()">确定</button>
+        </div>
+    </div>
+
+    <script>
+        function showGame(game) {
+            document.querySelectorAll('.game-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(game + '-section').classList.add('active');
+            event.target.classList.add('active');
+            if (game === '2048') init2048Grid();
+        }
+
+        function closeModal() {
+            document.getElementById('gameOverModal').classList.remove('active');
+        }
+
+        // ==================== 太空射击游戏 ====================
+        var shooterCanvas, shooterCtx, shooterRunning, shooterPaused;
+        var shooterPlayer, shooterBullets, shooterAsteroids, shooterStars;
+        var shooterScore, shooterLives, shooterLevel, shooterAnimation;
+        var shooterKeys;
+
+        function initShooter() {
+            shooterCanvas = document.getElementById('shooterCanvas');
+            shooterCtx = shooterCanvas.getContext('2d');
+            shooterKeys = { left: false, right: false };
+            document.addEventListener('keydown', shooterKeyDown);
+            document.addEventListener('keyup', shooterKeyUp);
+            drawShooter();
+        }
+
+        function shooterKeyDown(e) {
+            if (e.key === 'ArrowLeft') shooterKeys.left = true;
+            if (e.key === 'ArrowRight') shooterKeys.right = true;
+            if (e.key === ' ' && shooterRunning && !shooterPaused) {
+                e.preventDefault();
+                shooterBullets.push({
+                    x: shooterPlayer.x + shooterPlayer.width / 2 - 3,
+                    y: shooterPlayer.y,
+                    width: 6, height: 15, speed: 10
+                });
+            }
+        }
+
+        function shooterKeyUp(e) {
+            if (e.key === 'ArrowLeft') shooterKeys.left = false;
+            if (e.key === 'ArrowRight') shooterKeys.right = false;
+        }
+
+        function startShooter() {
+            shooterRunning = true;
+            shooterPaused = false;
+            shooterScore = 0;
+            shooterLives = 3;
+            shooterLevel = 1;
+            shooterPlayer = { x: 230, y: 290, width: 40, height: 40, speed: 6 };
+            shooterBullets = [];
+            shooterAsteroids = [];
+            shooterStars = [];
+            
+            for (var i = 0; i < 80; i++) {
+                shooterStars.push({
+                    x: Math.random() * shooterCanvas.width,
+                    y: Math.random() * shooterCanvas.height,
+                    size: Math.random() * 2 + 0.5,
+                    speed: Math.random() * 2 + 1
+                });
+            }
+            
+            updateShooterInfo();
+            if (shooterAnimation) cancelAnimationFrame(shooterAnimation);
+            shooterLoop();
+        }
+
+        function toggleShooterPause() {
+            if (!shooterRunning) return;
+            shooterPaused = !shooterPaused;
+            if (!shooterPaused) shooterLoop();
+        }
+
+        function createAsteroid() {
+            var size = Math.random() * 20 + 25;
+            shooterAsteroids.push({
+                x: Math.random() * (shooterCanvas.width - size),
+                y: -size,
+                width: size, height: size,
+                speed: Math.random() * 2 + 1 + shooterLevel * 0.3
+            });
+        }
+
+        function updateShooter() {
+            if (shooterKeys.left && shooterPlayer.x > 0) shooterPlayer.x -= shooterPlayer.speed;
+            if (shooterKeys.right && shooterPlayer.x < shooterCanvas.width - shooterPlayer.width) shooterPlayer.x += shooterPlayer.speed;
+            
+            shooterBullets = shooterBullets.filter(function(b) { b.y -= b.speed; return b.y > -b.height; });
+            shooterAsteroids = shooterAsteroids.filter(function(a) { a.y += a.speed; return a.y < shooterCanvas.height; });
+            
+            if (Math.random() < 0.02 + shooterLevel * 0.01) createAsteroid();
+            
+            // 更新星星
+            shooterStars.forEach(function(s) {
+                s.y += s.speed;
+                if (s.y > shooterCanvas.height) { s.y = 0; s.x = Math.random() * shooterCanvas.width; }
+            });
+            
+            // 碰撞检测
+            for (var i = shooterBullets.length - 1; i >= 0; i--) {
+                for (var j = shooterAsteroids.length - 1; j >= 0; j--) {
+                    if (collide(shooterBullets[i], shooterAsteroids[j])) {
+                        shooterBullets.splice(i, 1);
+                        shooterAsteroids.splice(j, 1);
+                        shooterScore += 100;
+                        updateShooterInfo();
+                    }
+                }
+            }
+            
+            for (var k = shooterAsteroids.length - 1; k >= 0; k--) {
+                if (collide(shooterPlayer, shooterAsteroids[k])) {
+                    shooterAsteroids.splice(k, 1);
+                    shooterLives--;
+                    updateShooterInfo();
+                    if (shooterLives <= 0) endShooter();
+                }
+            }
+            
+            if (shooterScore >= shooterLevel * 500) shooterLevel++;
+        }
+
+        function collide(a, b) {
+            return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+        }
+
+        function drawShooter() {
+            shooterCtx.fillStyle = '#0a0a1a';
+            shooterCtx.fillRect(0, 0, shooterCanvas.width, shooterCanvas.height);
+            
+            // 星星
+            shooterStars.forEach(function(s) {
+                shooterCtx.fillStyle = 'rgba(255,255,255,0.7)';
+                shooterCtx.beginPath();
+                shooterCtx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+                shooterCtx.fill();
+            });
+            
+            if (shooterPlayer) {
+                // 飞船
+                shooterCtx.fillStyle = '#667eea';
+                shooterCtx.beginPath();
+                shooterCtx.moveTo(shooterPlayer.x + shooterPlayer.width / 2, shooterPlayer.y);
+                shooterCtx.lineTo(shooterPlayer.x, shooterPlayer.y + shooterPlayer.height);
+                shooterCtx.lineTo(shooterPlayer.x + shooterPlayer.width / 4, shooterPlayer.y + shooterPlayer.height * 0.7);
+                shooterCtx.lineTo(shooterPlayer.x + shooterPlayer.width / 2, shooterPlayer.y + shooterPlayer.height * 0.85);
+                shooterCtx.lineTo(shooterPlayer.x + shooterPlayer.width * 3 / 4, shooterPlayer.y + shooterPlayer.height * 0.7);
+                shooterCtx.lineTo(shooterPlayer.x + shooterPlayer.width, shooterPlayer.y + shooterPlayer.height);
+                shooterCtx.closePath();
+                shooterCtx.fill();
+                
+                // 飞船火焰
+                shooterCtx.fillStyle = '#ff6b6b';
+                shooterCtx.beginPath();
+                shooterCtx.moveTo(shooterPlayer.x + shooterPlayer.width / 2 - 5, shooterPlayer.y + shooterPlayer.height);
+                shooterCtx.lineTo(shooterPlayer.x + shooterPlayer.width / 2, shooterPlayer.y + shooterPlayer.height + 10 + Math.random() * 5);
+                shooterCtx.lineTo(shooterPlayer.x + shooterPlayer.width / 2 + 5, shooterPlayer.y + shooterPlayer.height);
+                shooterCtx.closePath();
+                shooterCtx.fill();
+            }
+            
+            // 子弹
+            shooterBullets.forEach(function(b) {
+                shooterCtx.fillStyle = '#f093fb';
+                shooterCtx.shadowColor = '#f093fb';
+                shooterCtx.shadowBlur = 10;
+                shooterCtx.fillRect(b.x, b.y, b.width, b.height);
+                shooterCtx.shadowBlur = 0;
+            });
+            
+            // 陨石
+            shooterAsteroids.forEach(function(a) {
+                shooterCtx.fillStyle = '#6b7280';
+                shooterCtx.beginPath();
+                shooterCtx.arc(a.x + a.width / 2, a.y + a.height / 2, a.width / 2, 0, Math.PI * 2);
+                shooterCtx.fill();
+                shooterCtx.strokeStyle = '#4b5563';
+                shooterCtx.lineWidth = 2;
+                shooterCtx.stroke();
+            });
+        }
+
+        function shooterLoop() {
+            if (!shooterRunning || shooterPaused) return;
+            updateShooter();
+            drawShooter();
+            shooterAnimation = requestAnimationFrame(shooterLoop);
+        }
+
+        function endShooter() {
+            shooterRunning = false;
+            if (shooterAnimation) cancelAnimationFrame(shooterAnimation);
+            document.getElementById('finalScore').textContent = shooterScore;
+            document.getElementById('gameOverModal').classList.add('active');
+        }
+
+        function updateShooterInfo() {
+            document.getElementById('shooterScore').textContent = shooterScore;
+            document.getElementById('shooterLives').textContent = '❤️'.repeat(shooterLives);
+            document.getElementById('shooterLevel').textContent = shooterLevel;
+        }
+
+        // ==================== 2048 游戏 ====================
+        var grid2048 = [], score2048 = 0, bestScore2048 = 0, gameOver2048 = false;
+        var tileSize = 65, gapSize = 8;
+
+        function init2048Grid() {
+            var grid = document.getElementById('grid');
+            grid.innerHTML = '';
+            for (var i = 0; i < 16; i++) {
+                var cell = document.createElement('div');
+                cell.className = 'cell';
+                grid.appendChild(cell);
+            }
+            bestScore2048 = parseInt(localStorage.getItem('bestScore2048') || '0');
+            document.getElementById('bestScore').textContent = bestScore2048;
+            if (grid2048.length === 0) start2048();
+        }
+
+        function start2048() {
+            grid2048 = [
+                [0,0,0,0],
+                [0,0,0,0],
+                [0,0,0,0],
+                [0,0,0,0]
+            ];
+            score2048 = 0;
+            gameOver2048 = false;
+            document.getElementById('score2048').textContent = '0';
+            document.getElementById('tiles').innerHTML = '';
+            addTile2048();
+            addTile2048();
+            renderTiles2048();
+            document.removeEventListener('keydown', key2048Handler);
+            document.addEventListener('keydown', key2048Handler);
+        }
+
+        function key2048Handler(e) {
+            if (gameOver2048) return;
+            var moved = false;
+            switch(e.key) {
+                case 'ArrowUp': case 'w': case 'W': moved = move2048('up'); break;
+                case 'ArrowDown': case 's': case 'S': moved = move2048('down'); break;
+                case 'ArrowLeft': case 'a': case 'A': moved = move2048('left'); break;
+                case 'ArrowRight': case 'd': case 'D': moved = move2048('right'); break;
+            }
+            if (moved) {
+                e.preventDefault();
+                addTile2048();
+                renderTiles2048();
+                check2048GameOver();
+            }
+        }
+
+        function move2048(direction) {
+            var oldGrid = JSON.stringify(grid2048);
+            
+            function moveRow(row) {
+                var arr = row.filter(function(x) { return x !== 0; });
+                for (var i = 0; i < arr.length - 1; i++) {
+                    if (arr[i] === arr[i+1]) { arr[i] *= 2; score2048 += arr[i]; arr.splice(i+1, 1); }
+                }
+                while (arr.length < 4) arr.push(0);
+                return arr;
+            }
+            
+            if (direction === 'left') {
+                for (var i = 0; i < 4; i++) grid2048[i] = moveRow(grid2048[i]);
+            } else if (direction === 'right') {
+                for (var j = 0; j < 4; j++) grid2048[j] = moveRow(grid2048[j].reverse()).reverse();
+            } else if (direction === 'up') {
+                for (var k = 0; k < 4; k++) {
+                    var col = [];
+                    for (var m = 0; m < 4; m++) col.push(grid2048[m][k]);
+                    col = moveRow(col);
+                    for (var n = 0; n < 4; n++) grid2048[n][k] = col[n];
+                }
+            } else if (direction === 'down') {
+                for (var p = 0; p < 4; p++) {
+                    var col2 = [];
+                    for (var q = 0; q < 4; q++) col2.push(grid2048[q][p]);
+                    col2 = moveRow(col2.reverse()).reverse();
+                    for (var r = 0; r < 4; r++) grid2048[r][p] = col2[r];
+                }
+            }
+            
+            if (JSON.stringify(grid2048) !== oldGrid) {
+                document.getElementById('score2048').textContent = score2048;
+                if (score2048 > bestScore2048) {
+                    bestScore2048 = score2048;
+                    localStorage.setItem('bestScore2048', bestScore2048);
+                    document.getElementById('bestScore').textContent = bestScore2048;
+                }
+                return true;
+            }
+            return false;
+        }
+
+        function addTile2048() {
+            var empty = [];
+            for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) if (grid2048[i][j] === 0) empty.push([i, j]);
+            if (empty.length > 0) {
+                var pos = empty[Math.floor(Math.random() * empty.length)];
+                grid2048[pos[0]][pos[1]] = Math.random() < 0.9 ? 2 : 4;
+            }
+        }
+
+        function renderTiles2048() {
+            var tilesDiv = document.getElementById('tiles');
+            tilesDiv.innerHTML = '';
+            for (var i = 0; i < 4; i++) {
+                for (var j = 0; j < 4; j++) {
+                    if (grid2048[i][j] !== 0) {
+                        var tile = document.createElement('div');
+                        tile.className = 'tile tile-' + grid2048[i][j];
+                        tile.textContent = grid2048[i][j];
+                        tile.style.left = (10 + j * (tileSize + gapSize)) + 'px';
+                        tile.style.top = (10 + i * (tileSize + gapSize)) + 'px';
+                        tilesDiv.appendChild(tile);
+                    }
+                }
+            }
+        }
+
+        function check2048GameOver() {
+            for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) if (grid2048[i][j] === 0) return;
+            for (var k = 0; k < 4; k++) {
+                for (var l = 0; l < 4; l++) {
+                    if (l < 3 && grid2048[k][l] === grid2048[k][l+1]) return;
+                    if (k < 3 && grid2048[k][l] === grid2048[k+1][l]) return;
+                }
+            }
+            gameOver2048 = true;
+            document.getElementById('finalScore').textContent = score2048;
+            document.getElementById('gameOverModal').classList.add('active');
+        }
+
+        // ==================== 贪吃蛇游戏 ====================
+        var snakeCanvas, snakeCtx, snakeRunning, snakePaused;
+        var snakeBody, snakeFood, snakeDir, snakeNextDir;
+        var snakeScore, snakeBest, snakeSpeed, snakeTimer;
+        var gridCount = 20, cellSize = 20;
+
+        function initSnakeCanvas() {
+            snakeCanvas = document.getElementById('snakeCanvas');
+            snakeCtx = snakeCanvas.getContext('2d');
+            snakeBest = parseInt(localStorage.getItem('snakeBest') || '0');
+            document.getElementById('snakeBest').textContent = snakeBest;
+            document.addEventListener('keydown', snakeKeyHandler);
+        }
+
+        function snakeKeyHandler(e) {
+            if (!snakeRunning) return;
+            if (e.key === ' ') { e.preventDefault(); toggleSnakePause(); return; }
+            if (snakePaused) return;
+            switch(e.key) {
+                case 'ArrowUp': if (snakeDir !== 'down') snakeNextDir = 'up'; break;
+                case 'ArrowDown': if (snakeDir !== 'up') snakeNextDir = 'down'; break;
+                case 'ArrowLeft': if (snakeDir !== 'right') snakeNextDir = 'left'; break;
+                case 'ArrowRight': if (snakeDir !== 'left') snakeNextDir = 'right'; break;
+            }
+        }
+
+        function startSnake() {
+            snakeBody = [{x: 10, y: 10}, {x: 9, y: 10}, {x: 8, y: 10}];
+            snakeDir = 'right';
+            snakeNextDir = 'right';
+            snakeScore = 0;
+            snakeSpeed = 1;
+            snakeRunning = true;
+            snakePaused = false;
+            placeSnakeFood();
+            updateSnakeInfo();
+            if (snakeTimer) clearInterval(snakeTimer);
+            snakeTimer = setInterval(snakeLoop, 150 / snakeSpeed);
+        }
+
+        function toggleSnakePause() {
+            if (!snakeRunning) return;
+            snakePaused = !snakePaused;
+            if (!snakePaused) snakeTimer = setInterval(snakeLoop, 150 / snakeSpeed);
+            else clearInterval(snakeTimer);
+        }
+
+        function placeSnakeFood() {
+            do {
+                snakeFood = { x: Math.floor(Math.random() * gridCount), y: Math.floor(Math.random() * gridCount) };
+            } while (snakeBody.some(function(s) { return s.x === snakeFood.x && s.y === snakeFood.y; }));
+        }
+
+        function snakeLoop() {
+            snakeDir = snakeNextDir;
+            var head = { x: snakeBody[0].x, y: snakeBody[0].y };
+            
+            switch(snakeDir) {
+                case 'up': head.y--; break;
+                case 'down': head.y++; break;
+                case 'left': head.x--; break;
+                case 'right': head.x++; break;
+            }
+            
+            if (head.x < 0 || head.x >= gridCount || head.y < 0 || head.y >= gridCount || 
+                snakeBody.some(function(s) { return s.x === head.x && s.y === head.y; })) {
+                endSnake();
+                return;
+            }
+            
+            snakeBody.unshift(head);
+            
+            if (head.x === snakeFood.x && head.y === snakeFood.y) {
+                snakeScore += 10;
+                if (snakeScore % 50 === 0) {
+                    snakeSpeed = Math.min(snakeSpeed + 0.5, 3);
+                    clearInterval(snakeTimer);
+                    snakeTimer = setInterval(snakeLoop, 150 / snakeSpeed);
+                }
+                placeSnakeFood();
+            } else {
+                snakeBody.pop();
+            }
+            
+            updateSnakeInfo();
+            drawSnake();
+        }
+
+        function drawSnake() {
+            snakeCtx.fillStyle = '#0a0a1a';
+            snakeCtx.fillRect(0, 0, snakeCanvas.width, snakeCanvas.height);
+            
+            // 网格
+            snakeCtx.strokeStyle = 'rgba(102,126,234,0.1)';
+            snakeCtx.lineWidth = 1;
+            for (var i = 0; i <= gridCount; i++) {
+                snakeCtx.beginPath();
+                snakeCtx.moveTo(i * cellSize, 0);
+                snakeCtx.lineTo(i * cellSize, snakeCanvas.height);
+                snakeCtx.stroke();
+                snakeCtx.beginPath();
+                snakeCtx.moveTo(0, i * cellSize);
+                snakeCtx.lineTo(snakeCanvas.width, i * cellSize);
+                snakeCtx.stroke();
+            }
+            
+            // 食物
+            snakeCtx.fillStyle = '#ff6b6b';
+            snakeCtx.shadowColor = '#ff6b6b';
+            snakeCtx.shadowBlur = 15;
+            snakeCtx.beginPath();
+            snakeCtx.arc(snakeFood.x * cellSize + cellSize/2, snakeFood.y * cellSize + cellSize/2, cellSize/2 - 2, 0, Math.PI * 2);
+            snakeCtx.fill();
+            snakeCtx.shadowBlur = 0;
+            
+            // 蛇
+            snakeBody.forEach(function(seg, idx) {
+                if (idx === 0) {
+                    snakeCtx.fillStyle = '#667eea';
+                    snakeCtx.shadowColor = '#667eea';
+                    snakeCtx.shadowBlur = 10;
+                } else {
+                    snakeCtx.fillStyle = idx % 2 === 0 ? '#764ba2' : '#667eea';
+                    snakeCtx.shadowBlur = 0;
+                }
+                snakeCtx.beginPath();
+                snakeCtx.arc(seg.x * cellSize + cellSize/2, seg.y * cellSize + cellSize/2, cellSize/2 - 2, 0, Math.PI * 2);
+                snakeCtx.fill();
+            });
+            snakeCtx.shadowBlur = 0;
+        }
+
+        function endSnake() {
+            snakeRunning = false;
+            clearInterval(snakeTimer);
+            if (snakeScore > snakeBest) {
+                snakeBest = snakeScore;
+                localStorage.setItem('snakeBest', snakeBest);
+                document.getElementById('snakeBest').textContent = snakeBest;
+            }
+            document.getElementById('finalScore').textContent = snakeScore;
+            document.getElementById('gameOverModal').classList.add('active');
+        }
+
+        function updateSnakeInfo() {
+            document.getElementById('snakeScore').textContent = snakeScore;
+            document.getElementById('snakeSpeed').textContent = snakeSpeed.toFixed(1);
+        }
+
+        // 初始化
+        window.addEventListener('load', function() {
+            initShooter();
+            initSnakeCanvas();
+        });
+    </script>
+</body>
+</html>

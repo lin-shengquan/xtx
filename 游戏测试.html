@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>游戏测试页面</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 { color: white; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        .game-container {
+            background: rgba(255,255,255,0.95);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            margin: 20px;
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 10px;
+            border: 2px solid #333;
+        }
+        .controls {
+            text-align: center;
+            margin-top: 20px;
+        }
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            margin: 5px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        button:hover { background: #5568d3; transform: translateY(-2px); }
+        .info {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 15px 0;
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+        .back-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(255,255,255,0.9);
+            color: #333;
+        }
+        .back-btn:hover { background: white; }
+        .test-result {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <button class="back-btn" onclick="window.location.href='index.html'">← 返回主页</button>
+    
+    <h1>🎮 简化版游戏测试 🎮</h1>
+    
+    <div class="game-container">
+        <h2 style="text-align:center;margin-top:0;">太空射击游戏</h2>
+        <div class="info">
+            <span>得分: <span id="score">0</span></span>
+            <span>生命: <span id="lives">❤️❤️❤️</span></span>
+        </div>
+        <canvas id="gameCanvas" width="400" height="300"></canvas>
+        <div class="controls">
+            <button id="startBtn">开始游戏</button>
+            <button id="pauseBtn">暂停</button>
+        </div>
+        <p style="text-align:center;color:#666;">← → 移动 | 空格 射击</p>
+        <div id="testResults"></div>
+    </div>
+
+    <script>
+        var canvas, ctx;
+        var player, bullets, asteroids, stars;
+        var score, lives, level, gameRunning, gamePaused;
+        var animationId;
+        var keys;
+
+        function initTestGame() {
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
+            
+            player = { x: 180, y: 230, width: 40, height: 40, speed: 6 };
+            bullets = [];
+            asteroids = [];
+            stars = [];
+            score = 0;
+            lives = 3;
+            level = 1;
+            gameRunning = false;
+            gamePaused = false;
+            animationId = null;
+            keys = { left: false, right: false };
+            
+            createStars();
+            
+            document.addEventListener('keydown', handleKeyDown);
+            document.addEventListener('keyup', handleKeyUp);
+            document.getElementById('startBtn').addEventListener('click', startTestGame);
+            document.getElementById('pauseBtn').addEventListener('click', togglePause);
+            
+            addResult('✓ 游戏初始化完成', 'success');
+            draw();
+        }
+
+        function addResult(message, type) {
+            var results = document.getElementById('testResults');
+            var div = document.createElement('div');
+            div.className = 'test-result ' + type;
+            div.textContent = message;
+            results.appendChild(div);
+        }
+
+        function createStars() {
+            stars = [];
+            for (var i = 0; i < 50; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 2 + 0.5,
+                    speed: Math.random() * 2 + 0.5
+                });
+            }
+        }
+
+        function handleKeyDown(e) {
+            if (e.key === 'ArrowLeft') keys.left = true;
+            if (e.key === 'ArrowRight') keys.right = true;
+            if (e.key === ' ' && gameRunning && !gamePaused) {
+                e.preventDefault();
+                bullets.push({
+                    x: player.x + player.width / 2 - 3,
+                    y: player.y,
+                    width: 6,
+                    height: 15,
+                    speed: 8
+                });
+            }
+        }
+
+        function handleKeyUp(e) {
+            if (e.key === 'ArrowLeft') keys.left = false;
+            if (e.key === 'ArrowRight') keys.right = false;
+        }
+
+        function startTestGame() {
+            if (gameRunning) return;
+            
+            gameRunning = true;
+            gamePaused = false;
+            score = 0;
+            lives = 3;
+            level = 1;
+            bullets = [];
+            asteroids = [];
+            player.x = 180;
+            
+            document.getElementById('score').textContent = score;
+            document.getElementById('lives').textContent = '❤️❤️❤️';
+            
+            addResult('✓ 游戏开始！', 'success');
+            
+            if (animationId) cancelAnimationFrame(animationId);
+            gameLoop();
+        }
+
+        function togglePause() {
+            if (!gameRunning) return;
+            gamePaused = !gamePaused;
+            document.getElementById('pauseBtn').textContent = gamePaused ? '继续' : '暂停';
+            if (!gamePaused) {
+                addResult('✓ 游戏继续', 'success');
+                gameLoop();
+            }
+        }
+
+        function createAsteroid() {
+            var size = Math.random() * 15 + 20;
+            asteroids.push({
+                x: Math.random() * (canvas.width - size),
+                y: -size,
+                width: size,
+                height: size,
+                speed: Math.random() * 2 + 1 + level * 0.3
+            });
+        }
+
+        function update() {
+            if (keys.left && player.x > 0) player.x -= player.speed;
+            if (keys.right && player.x < canvas.width - player.width) player.x += player.speed;
+            
+            bullets = bullets.filter(function(bullet) {
+                bullet.y -= bullet.speed;
+                return bullet.y > -bullet.height;
+            });
+            
+            asteroids = asteroids.filter(function(asteroid) {
+                asteroid.y += asteroid.speed;
+                return asteroid.y < canvas.height;
+            });
+            
+            if (Math.random() < 0.02 + level * 0.005) {
+                createAsteroid();
+            }
+            
+            checkCollisions();
+            updateStars();
+            updateScore();
+            
+            if (score >= level * 500) level++;
+        }
+
+        function updateStars() {
+            stars.forEach(function(star) {
+                star.y += star.speed;
+                if (star.y > canvas.height) {
+                    star.y = 0;
+                    star.x = Math.random() * canvas.width;
+                }
+            });
+        }
+
+        function checkCollisions() {
+            for (var i = bullets.length - 1; i >= 0; i--) {
+                for (var j = asteroids.length - 1; j >= 0; j--) {
+                    if (bullets[i] && asteroids[j] && isColliding(bullets[i], asteroids[j])) {
+                        bullets.splice(i, 1);
+                        asteroids.splice(j, 1);
+                        score += 100;
+                    }
+                }
+            }
+            
+            for (var k = asteroids.length - 1; k >= 0; k--) {
+                if (isColliding(player, asteroids[k])) {
+                    asteroids.splice(k, 1);
+                    lives--;
+                    if (lives <= 0) {
+                        gameOver();
+                        return;
+                    }
+                }
+            }
+        }
+
+        function isColliding(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        function updateScore() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('lives').textContent = '❤️'.repeat(lives);
+        }
+
+        function draw() {
+            ctx.fillStyle = '#0a0a1a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            stars.forEach(function(star) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            
+            ctx.fillStyle = '#6366F1';
+            ctx.beginPath();
+            ctx.moveTo(player.x + 20, player.y);
+            ctx.lineTo(player.x, player.y + 40);
+            ctx.lineTo(player.x + 15, player.y + 30);
+            ctx.lineTo(player.x + 20, player.y + 40);
+            ctx.lineTo(player.x + 25, player.y + 30);
+            ctx.lineTo(player.x + 40, player.y + 40);
+            ctx.closePath();
+            ctx.fill();
+            
+            bullets.forEach(function(bullet) {
+                ctx.fillStyle = '#FBBF24';
+                ctx.fillRect(bullet.x, bullet.y, bullet.width, bullet.height);
+            });
+            
+            asteroids.forEach(function(asteroid) {
+                ctx.fillStyle = '#6B7280';
+                ctx.beginPath();
+                ctx.arc(asteroid.x + asteroid.width / 2, asteroid.y + asteroid.height / 2, asteroid.width / 2, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            if (animationId) cancelAnimationFrame(animationId);
+            addResult('✗ 游戏结束！最终得分: ' + score, 'error');
+        }
+
+        function gameLoop() {
+            if (!gameRunning || gamePaused) return;
+            update();
+            draw();
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        window.addEventListener('load', function() {
+            try {
+                initTestGame();
+            } catch (e) {
+                addResult('✗ 初始化错误: ' + e.message, 'error');
+                console.error(e);
+            }
+        });
+    </script>
+</body>
+</html>

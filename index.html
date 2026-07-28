@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我们的家庭</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="datetime" id="datetime">
+            <span id="date"></span>
+            <span id="time"></span>
+        </div>
+
+        <nav class="nav">
+            <div class="nav-title">
+                <span class="space-icon">🌍</span>
+                <span>我们的家庭</span>
+                <span class="space-icon">🚀</span>
+            </div>
+            <div class="nav-buttons">
+                <button class="nav-btn active" data-tab="gallery">📷 照片墙</button>
+                <button class="nav-btn" data-tab="family">👨‍👩‍👧‍👦 家庭成员</button>
+                <button class="nav-btn" data-tab="game">🎮 太空射击</button>
+                <button class="nav-btn" data-tab="game2048">🔢 2048</button>
+                <button class="nav-btn" data-tab="snake">🐍 贪吃蛇</button>
+            </div>
+        </nav>
+
+        <header class="header">
+            <div class="floating-elements">
+                <div class="floating-planet" style="left: 10%; animation-delay: 0s;">🪐</div>
+                <div class="floating-planet" style="left: 30%; animation-delay: 2s;">⭐</div>
+                <div class="floating-planet" style="left: 50%; animation-delay: 4s;">🌙</div>
+                <div class="floating-planet" style="left: 70%; animation-delay: 1s;">✨</div>
+                <div class="floating-planet" style="left: 90%; animation-delay: 3s;">🛸</div>
+            </div>
+            <h1 id="main-title">家庭照片墙</h1>
+            <p id="main-subtitle">✨ 在浩瀚宇宙中，我们是最温暖的星系 ✨</p>
+            <div class="earth-quote">
+                <span>🌍 「带着家人，带着爱，带着希望，飞向星辰大海」</span>
+            </div>
+        </header>
+
+        <main class="main">
+            <div class="filters" id="filters">
+                <button class="filter-btn active" data-filter="all">全部</button>
+                <button class="filter-btn" data-filter="me">许桐晞</button>
+                <button class="filter-btn" data-filter="sister">许桐曈</button>
+                <button class="filter-btn" data-filter="dad">爸爸</button>
+                <button class="filter-btn" data-filter="mom">妈妈</button>
+                <button class="filter-btn" data-filter="grandma">奶奶</button>
+            </div>
+
+            <div class="gallery" id="gallery"></div>
+
+            <div class="family-grid" id="family-grid" style="display:none;"></div>
+
+            <div class="game-container" id="game-container" style="display:none;">
+                <div class="game-header">
+                    <h2>🚀 流浪地球 - 太空射击 🚀</h2>
+                    <div class="game-info">
+                        <span>得分: <span id="score">0</span></span>
+                        <span>生命: <span id="lives">❤️❤️❤️</span></span>
+                        <span>等级: <span id="level">1</span></span>
+                    </div>
+                </div>
+                <canvas id="gameCanvas" width="600" height="400"></canvas>
+                <div class="game-controls">
+                    <button id="startBtn" class="game-btn">开始游戏</button>
+                    <button id="pauseBtn" class="game-btn">暂停</button>
+                    <span class="game-tip">← → 移动 | 空格 射击</span>
+                </div>
+                <div class="game-over" id="gameOver">
+                    <h3>游戏结束!</h3>
+                    <p>最终得分: <span id="finalScore">0</span></p>
+                    <button onclick="restartGame()">重新开始</button>
+                </div>
+            </div>
+
+            <div class="game-container" id="game2048-container" style="display:none;">
+                <div class="game-header">
+                    <h2>🔢 2048 数字合成 🔢</h2>
+                    <div class="game-info">
+                        <span>得分: <span id="score2048">0</span></span>
+                        <span>最高分: <span id="bestScore">0</span></span>
+                    </div>
+                </div>
+                <div class="game2048-board" id="game2048-board">
+                    <div class="grid-container">
+                        <div class="grid-row">
+                            <div class="grid-cell"></div>
+                            <div class="grid-cell"></div>
+                            <div class="grid-cell"></div>
+                            <div class="grid-cell"></div>
+                        </div>
+                        <div class="grid-row">
+                            <div class="grid-cell"></div>
+                            <div class="grid-cell"></div>
+                            <div class="grid-cell"></div>
+                            <div class="grid-cell"></div>
+                        </div>
+                        <div class="grid-row">
+                            <div class="grid-cell"></div>
+                            <div class="grid-cell"></div>
+                            <div class="grid-cell"></div>
+                            <div class="grid-cell"></div>
+                        </div>
+                        <div class="grid-row">
+                            <div class="grid-cell"></div>
+                            <div class="grid-cell"></div>
+                            <div class="grid-cell"></div>
+                            <div class="grid-cell"></div>
+                        </div>
+                    </div>
+                    <div class="tile-container" id="tile-container"></div>
+                </div>
+                <div class="game-controls">
+                    <button id="newGame2048" class="game-btn">新游戏</button>
+                    <span class="game-tip">↑ ↓ ← → 或 WASD 控制</span>
+                </div>
+                <div class="game-over" id="game2048Over">
+                    <h3>游戏结束!</h3>
+                    <p>最终得分: <span id="finalScore2048">0</span></p>
+                    <button onclick="start2048Game()">再来一局</button>
+                </div>
+            </div>
+
+            <div class="game-container" id="snake-container" style="display:none;">
+                <div class="game-header">
+                    <h2>🐍 贪吃蛇 🐍</h2>
+                    <div class="game-info">
+                        <span>得分: <span id="snakeScore">0</span></span>
+                        <span>最高分: <span id="snakeBestScore">0</span></span>
+                        <span>速度: <span id="snakeSpeed">1</span></span>
+                    </div>
+                </div>
+                <canvas id="snakeCanvas" width="400" height="400"></canvas>
+                <div class="game-controls">
+                    <button id="snakeStartBtn" class="game-btn">开始游戏</button>
+                    <button id="snakePauseBtn" class="game-btn">暂停</button>
+                    <span class="game-tip">方向键控制移动 | 空格键暂停</span>
+                </div>
+                <div class="game-over" id="snakeGameOver">
+                    <h3>游戏结束!</h3>
+                    <p>最终得分: <span id="snakeFinalScore">0</span></p>
+                    <button onclick="restartSnakeGame()">重新开始</button>
+                </div>
+            </div>
+        </main>
+
+        <div class="space-section">
+            <div class="space-title">
+                <span class="space-line">━━━</span>
+                <span class="space-label">🚀 流浪地球 · 家庭版 🚀</span>
+                <span class="space-line">━━━</span>
+            </div>
+            <div class="earth-container">
+                <div class="earth-animation">🌍</div>
+                <div class="earth-ring"></div>
+            </div>
+            <div class="earth-message">
+                <p>「科学技术才是第一生产力」</p>
+                <p class="earth-quote-text">—— 献给我最爱的家人，愿我们的地球永远温暖</p>
+            </div>
+            <div class="floating-molecules">
+                <span class="molecule" style="--i:1;">H₂O</span>
+                <span class="molecule" style="--i:2;">O₂</span>
+                <span class="molecule" style="--i:3;">CO₂</span>
+                <span class="molecule" style="--i:4;">N₂</span>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <div class="footer-content">
+                <p>💫 用 ❤ 编织的温馨 · 让爱穿越星河 💫</p>
+                <p class="footer-sub">「无论世界如何变化，家是永远的港湾」</p>
+            </div>
+        </footer>
+    </div>
+
+    <div class="modal" id="modal">
+        <div class="modal-content" id="modal-content"></div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/game.js"></script>
+    <script src="js/game2048.js"></script>
+    <script src="js/snake.js"></script>
+</body>
+</html>
